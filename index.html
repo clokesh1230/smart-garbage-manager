@@ -296,6 +296,7 @@ db.ref("smartDustbin").on("value",
 function(snapshot) {
 
   const data = snapshot.val();
+  console.log("FIREBASE DATA:", data);
 
   if (!data) {
 
