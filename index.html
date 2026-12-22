@@ -252,10 +252,10 @@ db.ref("smartDustbin").on("value",function(snapshot){
 
   const isFull = data.is_full === true;
 
-  const hxOk =
-    data.hx711_ok === true ||
-    data.hx711_ok === "true" ||
-    data.hx711_ok === 1;
+  const hxOk = String(data.hx711_ok).toLowerCase() === "true";
+
+console.log("HX711 VALUE:", data.hx711_ok);
+console.log("HX711 STATUS:", hxOk);
 
   const distance = Number(data.distance_cm);
 
