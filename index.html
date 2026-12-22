@@ -337,13 +337,18 @@ function(snapshot) {
 
   document.getElementById("level").innerText =
     level.toFixed(1) + "%";
-  // HX711 HOTFIX
+  // HX711 FIX
 const sensor = document.getElementById("sensor");
 
-sensor.innerText = data.hx711_ok ? "CONNECTED" : "ERROR";
+const hxOk =
+  data.hx711_ok === true ||
+  data.hx711_ok === "true" ||
+  data.hx711_ok === 1;
 
-sensor.className = "value " +
-  (data.hx711_ok ? "green" : "red");
+sensor.innerText = hxOk ? "CONNECTED" : "ERROR";
+
+sensor.className =
+  "value " + (hxOk ? "green" : "red");
 
   document.getElementById("bar").style.width =
     level + "%";
