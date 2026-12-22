@@ -102,6 +102,7 @@ Enable Alarm & Notifications
 <div class="info">
 Device: ESP32 Smart Dustbin<br>
 Firebase Realtime Monitoring
+<p id="raw" style="word-break:break-all"></p>
 </div>
 
 </div>
@@ -151,6 +152,11 @@ function notifyUser(message) {
 
 document.getElementById("alarmButton").onclick = async function() {
   alarmEnabled = true;
+  const AudioClass = window.AudioContext || window.webkitAudioContext;
+  if (AudioClass) {
+    audioContext = audioContext || new AudioClass();
+    audioContext.resume();
+  }
 
   if ("Notification" in window) {
     await Notification.requestPermission();
@@ -167,7 +173,10 @@ try {
     document.getElementById("connection").textContent =
       "🟢 LIVE FIREBASE CONNECTION";
 
-    const data = snapshot.val();
+    const root = snapshot.val();
+    document.getElementById("raw").textContent = JSON.stringify(root);
+    const data = root && typeof root.status === "object" && root.status
+      ? root.status : root;
 
     if (!data) {
       document.getElementById("alert").textContent =
