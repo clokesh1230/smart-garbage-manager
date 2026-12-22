@@ -243,22 +243,12 @@ db.ref("smartDustbin").on("value",function(snapshot){
     "#4ade80";
 
   // SENSOR DATA
-  const weight = Number(data.weight.kg) || 0;
-
-  const level = Math.max(0,Math.min(100,
-    Number(data.fill_percent) || 0));
-
-  const lidOpen = data.lid_open === true;
-
-  const isFull = data.is_full === true;
-
-  const hxOk = String(data.hx711_ok).toLowerCase() === "true";
-
-console.log("HX711 VALUE:", data.hx711_ok);
-console.log("HX711 STATUS:", hxOk);
-
-  const distance = Number(data.distance_cm);
-
+  const weight = Number(data.weight) || 0;
+const level = Math.max(0, Math.min(100, Number(data.level) || 0));
+const lidOpen = data.lidOpen === true;
+const isFull = data.isFull === true;
+const hxOk = data.hxOk === true;
+const distance = Number(data.distance);
   // WEIGHT
   document.getElementById("weight").innerText =
     weight.toFixed(2)+" KG";
