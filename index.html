@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EcoSmart | Smart Dustbin</title>
+<title>EcoSmart - Smart Dustbin</title>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
@@ -20,16 +20,21 @@ body {
 
 header {
   background: #111c30;
-  padding: 22px;
+  padding: 25px;
   text-align: center;
   border-bottom: 1px solid #26364e;
 }
 
-header h1 { margin: 0; color: #38bdf8; }
-header p { color: #9caec5; }
+header h1 {
+  margin: 0;
+  color: #38bdf8;
+  font-size: 30px;
+}
+
+header p { color: #a8bad1; }
 
 .container {
-  max-width: 1000px;
+  max-width: 1050px;
   margin: auto;
   padding: 20px;
 }
@@ -37,25 +42,26 @@ header p { color: #9caec5; }
 .grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 15px;
+  gap: 16px;
 }
 
 .card {
   background: #17243a;
+  border: 1px solid #2a3a54;
   padding: 22px;
   border-radius: 14px;
-  border: 1px solid #2a3a54;
 }
 
 .card h3 {
   color: #a8bad1;
-  font-size: 14px;
+  font-size: 13px;
+  letter-spacing: 1px;
 }
 
 .value {
-  font-size: 32px;
+  font-size: 30px;
   font-weight: bold;
-  margin: 12px 0;
+  margin: 15px 0;
 }
 
 .green { color: #4ade80; }
@@ -63,7 +69,7 @@ header p { color: #9caec5; }
 .yellow { color: #facc15; }
 
 .progress {
-  height: 18px;
+  height: 20px;
   background: #344258;
   border-radius: 20px;
   overflow: hidden;
@@ -79,7 +85,7 @@ header p { color: #9caec5; }
 
 .alert {
   margin-top: 20px;
-  padding: 20px;
+  padding: 22px;
   border-radius: 12px;
   background: #16352b;
   color: #4ade80;
@@ -103,16 +109,26 @@ button {
   background: #0284c7;
   color: white;
   border: none;
-  padding: 12px 20px;
+  padding: 13px 20px;
   border-radius: 8px;
   cursor: pointer;
-  margin-top: 15px;
+  margin-top: 18px;
+  font-size: 14px;
 }
+
+button:hover { background: #0369a1; }
 
 .info {
   color: #9caec5;
   margin-top: 20px;
   font-size: 13px;
+  line-height: 2;
+}
+
+.connection {
+  margin: 15px 0;
+  text-align: center;
+  color: #facc15;
 }
 
 @media(max-width:550px) {
@@ -130,17 +146,21 @@ button {
 
 <div class="container">
 
+  <div class="connection" id="connection">
+    Connecting to Firebase...
+  </div>
+
   <div class="grid">
 
     <div class="card">
       <h3>CURRENT WEIGHT</h3>
-      <div class="value" id="weight">0.00 KG</div>
+      <div class="value green" id="weight">-- KG</div>
       <p>Maximum capacity: 2 KG</p>
     </div>
 
     <div class="card">
-      <h3>DUSTBIN LEVEL</h3>
-      <div class="value" id="level">0%</div>
+      <h3>DUSTBIN FILL LEVEL</h3>
+      <div class="value" id="level">--%</div>
       <div class="progress">
         <div id="bar"></div>
       </div>
@@ -153,7 +173,7 @@ button {
 
     <div class="card">
       <h3>DUSTBIN STATUS</h3>
-      <div class="value green" id="status">NORMAL</div>
+      <div class="value green" id="status">WAITING</div>
     </div>
 
     <div class="card">
@@ -162,7 +182,7 @@ button {
     </div>
 
     <div class="card">
-      <h3>SENSOR CONNECTION</h3>
+      <h3>HX711 SENSOR</h3>
       <div class="value yellow" id="sensor">WAITING</div>
     </div>
 
@@ -172,21 +192,24 @@ button {
     SYSTEM READY
   </div>
 
-  <button id="alarmButton">Enable Alarm & Notifications</button>
+  <button id="alarmButton">
+    Enable Alarm & Notifications
+  </button>
 
   <div class="info">
     Device: ESP32 Smart Dustbin<br>
-    Connection: Firebase Realtime Database<br>
+    Database: Firebase Realtime Database<br>
     Maximum Weight: 2 KG<br>
-    Reset Threshold: 1.8 KG
+    Full Reset Threshold: 1.8 KG<br>
+    Project: EcoSmart
   </div>
 
 </div>
 
 <script>
 
-// 1. FIREBASE CONFIGURATION
-// Replace these values with your Firebase Web App configuration.
+// ========== FIREBASE CONFIGURATION ==========
+// Keep your existing actual Firebase API key and App ID here.
 
 const firebaseConfig = {
   apiKey: "AIzaSyBLdBUxX9nPsZxHXmLFo--Us0AZoB7DT7c",
@@ -196,6 +219,8 @@ const firebaseConfig = {
   appId: "1:594755228381:web:ce0d905d5151f15e910134"
 };
 
+// ========== FIREBASE INITIALIZATION ==========
+
 firebase.initializeApp(firebaseConfig);
 
 const db = firebase.database();
@@ -204,73 +229,110 @@ let audioContext = null;
 let alarmEnabled = false;
 let previousFull = false;
 let lastBeep = 0;
-let notificationSent = false;
 
-// 2. ENABLE SOUND AND NOTIFICATIONS
+// ========== ENABLE ALARM ==========
 
-document.getElementById("alarmButton").addEventListener("click", async () => {
-
-  alarmEnabled = true;
+document.getElementById("alarmButton")
+.addEventListener("click", async function() {
 
   const AudioContextClass =
     window.AudioContext || window.webkitAudioContext;
 
   if (AudioContextClass) {
+
     audioContext = new AudioContextClass();
+
     await audioContext.resume();
+
   }
 
   if ("Notification" in window) {
+
     await Notification.requestPermission();
+
   }
 
-  document.getElementById("alarmButton").innerText =
-    "Alarm Enabled";
+  alarmEnabled = true;
+
+  this.innerText = "Alarm & Notifications Enabled";
 
 });
 
-// 3. ALARM SOUND
+// ========== ALARM SOUND ==========
 
 function beep() {
 
-  if (!audioContext || audioContext.state !== "running") return;
+  if (!audioContext ||
+      audioContext.state !== "running") return;
 
   const oscillator = audioContext.createOscillator();
+
   const gain = audioContext.createGain();
 
   oscillator.type = "square";
+
   oscillator.frequency.value = 900;
 
   gain.gain.value = 0.12;
 
   oscillator.connect(gain);
+
   gain.connect(audioContext.destination);
 
   oscillator.start();
 
   setTimeout(() => {
+
     oscillator.stop();
-  }, 250);
+
+  }, 300);
+
 }
 
-// 4. LIVE FIREBASE DATA
+// ========== FIREBASE LIVE DATA ==========
 
-db.ref("dustbin/status").on("value", snapshot => {
+db.ref("smartDustbin").on("value",
+
+function(snapshot) {
 
   const data = snapshot.val();
 
-  if (!data) return;
+  if (!data) {
 
-  const weight = Number(data.weight) || 0;
+    document.getElementById("connection").innerText =
+      "Firebase connected, waiting for dustbin data";
+
+    return;
+
+  }
+
+  document.getElementById("connection").innerText =
+    "● LIVE FIREBASE CONNECTION";
+
+  document.getElementById("connection").style.color =
+    "#4ade80";
+
+  // Read existing Firebase structure
+
+  const weight = Number(data.weight_kg) || 0;
+
   const level = Math.max(0, Math.min(100,
-    Number(data.level) || 0));
+    Number(data.fill_percent) || 0));
 
-  const lidOpen = data.lidOpen === true;
-  const isFull = data.isFull === true;
-  const hxOk = data.hxOk === true;
+  const lidOpen = data.lid_open === true;
+
+  const isFull = data.is_full === true;
+
+  const hxOk = data.hx711_ok === true;
+
+  const distance = Number(data.distance_cm);
+
+  // WEIGHT
 
   document.getElementById("weight").innerText =
     weight.toFixed(2) + " KG";
+
+  // FILL LEVEL
 
   document.getElementById("level").innerText =
     level.toFixed(1) + "%";
@@ -282,66 +344,120 @@ db.ref("dustbin/status").on("value", snapshot => {
     isFull ? "#ef4444" :
     level >= 75 ? "#eab308" : "#22c55e";
 
+  // LID STATUS
+
   const lid = document.getElementById("lid");
 
   lid.innerText = lidOpen ? "OPEN" : "CLOSED";
-  lid.className = "value " + (lidOpen ? "yellow" : "green");
+
+  lid.className = "value " +
+    (lidOpen ? "yellow" : "green");
+
+  // DUSTBIN STATUS
 
   const status = document.getElementById("status");
+
   const alertBox = document.getElementById("alert");
 
-  if (isFull) {
+  if (isFull || weight >= 2.0) {
 
-    status.innerText = "FULL";
+    status.innerText = "DUSTBIN FULL";
+
     status.className = "value red";
 
-    alertBox.innerText = "⚠ ALERT! DUSTBIN IS FULL!";
+    alertBox.innerText =
+      "⚠ ALERT! DUSTBIN IS FULL!";
+
     alertBox.className = "alert full";
+
+    // Browser notification only on transition to full
 
     if (!previousFull && alarmEnabled &&
         "Notification" in window &&
         Notification.permission === "granted") {
 
-      new Notification("EcoSmart Alert", {
-        body: "Your Smart Dustbin has reached 2 KG!"
+      new Notification("EcoSmart - Dustbin Full", {
+
+        body: "Alert! Dustbin has reached its 2 KG capacity."
+
       });
+
     }
+
+    // Repeating alarm
 
     if (alarmEnabled &&
         audioContext &&
         Date.now() - lastBeep >= 2000) {
+
       beep();
+
       lastBeep = Date.now();
+
     }
 
   } else {
 
-    status.innerText = level >= 75 ? "ALMOST FULL" :
-                       level > 0 ? "FILLING" : "NORMAL";
+    if (level >= 75) {
 
-    status.className = "value " +
-                       (level >= 75 ? "yellow" : "green");
+      status.innerText = "ALMOST FULL";
 
-    alertBox.innerText = "✓ DUSTBIN WORKING NORMALLY";
+      status.className = "value yellow";
+
+    } else if (level > 0) {
+
+      status.innerText = "FILLING";
+
+      status.className = "value green";
+
+    } else {
+
+      status.innerText = "NORMAL";
+
+      status.className = "value green";
+
+    }
+
+    alertBox.innerText =
+      "✓ DUSTBIN WORKING NORMALLY";
+
     alertBox.className = "alert";
 
     lastBeep = 0;
+
   }
 
-  previousFull = isFull;
+  previousFull = isFull || weight >= 2.0;
+
+  // ULTRASONIC DISTANCE
 
   document.getElementById("distance").innerText =
-    Number(data.distance) >= 0
-      ? Number(data.distance).toFixed(1) + " CM"
+    Number.isFinite(distance) && distance >= 0
+      ? distance.toFixed(1) + " CM"
       : "-- CM";
+
+  // HX711 STATUS
 
   const sensor = document.getElementById("sensor");
 
-  sensor.innerText = hxOk ? "CONNECTED" : "HX711 ERROR";
-  sensor.className = "value " + (hxOk ? "green" : "red");
+  sensor.innerText = hxOk ? "CONNECTED" : "ERROR";
+
+  sensor.className = "value " +
+    (hxOk ? "green" : "red");
+
+},
+
+function(error) {
+
+  document.getElementById("connection").innerText =
+    "Firebase Error: " + error.message;
+
+  document.getElementById("connection").style.color =
+    "#fb5555";
 
 });
 
 </script>
+
 </body>
 </html>
