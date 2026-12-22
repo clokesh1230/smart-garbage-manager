@@ -243,7 +243,7 @@ db.ref("smartDustbin").on("value",function(snapshot){
     "#4ade80";
 
   // SENSOR DATA
-  const weight = Number(data.weight_kg) || 0;
+  const weight = Number(data.weight.kg) || 0;
 
   const level = Math.max(0,Math.min(100,
     Number(data.fill_percent) || 0));
