@@ -337,6 +337,13 @@ function(snapshot) {
 
   document.getElementById("level").innerText =
     level.toFixed(1) + "%";
+  // HX711 HOTFIX
+const sensor = document.getElementById("sensor");
+
+sensor.innerText = data.hx711_ok ? "CONNECTED" : "ERROR";
+
+sensor.className = "value " +
+  (data.hx711_ok ? "green" : "red");
 
   document.getElementById("bar").style.width =
     level + "%";
