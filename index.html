@@ -185,11 +185,11 @@ try {
     }
 
     const weight = Number(data.weight ?? 0);
-    const level = Math.max(0, Math.min(100, Number(data.level ?? 0)));
+    const level = Math.max(0, Math.min(100, weight * 100));
     const distance = Number(data.distance ?? 0);
     const hxOk = toBool(data.hxOk);
     const lidOpen = toBool(data.lidOpen);
-    const isFull = toBool(data.isFull) || weight >= 2;
+    const isFuLL = weight >=1;
 
     document.getElementById("weight").textContent =
       weight.toFixed(2) + " KG";
