@@ -116,8 +116,11 @@ const firebaseConfig = {
   appId: "1:594755228381:web:ce0d905d5151f15e910134"
 };
 
+const MAX_KG = 1; // alert weight in KG
+
 let alarmEnabled = false;
 let lastFull = false;
+let binFull = false;
 let audioContext;
 
 function toBool(value) {
@@ -126,27 +129,39 @@ function toBool(value) {
          String(value).toLowerCase() === "true";
 }
 
-function notifyUser(message) {
-  if (alarmEnabled && "Notification" in window &&
-      Notification.permission === "granted") {
+function beep() {
+  if (!alarmEnabled || !audioContext) return;
+  audioContext.resume();
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.type = "square";
+  oscillator.frequency.value = 900;
+  gain.gain.value = 0.3;
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start();
+  oscillator.stop(audioContext.currentTime + 0.5);
+}
+
+// Repeat the alarm while the bin is full
+setInterval(function() {
+  if (binFull) beep();
+}, 1500);
+
+async function notifyUser(message) {
+  if (!alarmEnabled || !("Notification" in window) ||
+      Notification.permission !== "granted") return;
+  try {
     new Notification("EcoSmart Alert", { body: message });
-  }
-
-  if (alarmEnabled) {
+  } catch (e) {
+    // Android Chrome needs a service worker (sw.js)
     try {
-      audioContext = audioContext || new
-        (window.AudioContext || window.webkitAudioContext)();
-
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-
-      oscillator.connect(gain);
-      gain.connect(audioContext.destination);
-      oscillator.frequency.value = 800;
-      gain.gain.value = 0.15;
-      oscillator.start();
-      oscillator.stop(audioContext.currentTime + 0.3);
-    } catch(e) {}
+      await navigator.serviceWorker.register("sw.js");
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification("EcoSmart Alert", { body: message });
+    } catch (err) {
+      console.error(err);
+    }
   }
 }
 
@@ -155,14 +170,16 @@ document.getElementById("alarmButton").onclick = async function() {
   const AudioClass = window.AudioContext || window.webkitAudioContext;
   if (AudioClass) {
     audioContext = audioContext || new AudioClass();
-    audioContext.resume();
+    await audioContext.resume();
+    beep(); // test sound
   }
+
+  this.textContent = "ALARM ENABLED";
 
   if ("Notification" in window) {
     await Notification.requestPermission();
+    if (binFull) notifyUser("Your dustbin is full!");
   }
-
-  this.textContent = "ALARM & NOTIFICATIONS ENABLED";
 };
 
 try {
@@ -185,11 +202,11 @@ try {
     }
 
     const weight = Number(data.weight ?? 0);
-    const level = Math.max(0, Math.min(100, weight * 100));
+    const level = Math.max(0, Math.min(100, weight / MAX_KG * 100));
     const distance = Number(data.distance ?? 0);
     const hxOk = toBool(data.hxOk);
     const lidOpen = toBool(data.lidOpen);
-    const isFuLL = weight >=1;
+    const isFull = weight >= MAX_KG;
 
     document.getElementById("weight").textContent =
       weight.toFixed(2) + " KG";
@@ -231,6 +248,7 @@ try {
     }
 
     lastFull = isFull;
+    binFull = isFull;
   }, function(error) {
     document.getElementById("connection").textContent =
       "🔴 FIREBASE ERROR: " + error.message;
